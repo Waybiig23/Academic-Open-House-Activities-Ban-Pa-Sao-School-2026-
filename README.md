@@ -46,8 +46,11 @@ git push -u origin main
 - ตั้งค่า Build Command: `npm run build`
 - ตั้งค่า Output Directory: `dist`
 
-### 3. เผยแพร่ผ่าน GitHub Pages
-โปรเจกต์ตั้งค่า `base: './'` ใน `vite.config.ts` ไว้เรียบร้อยแล้ว สามารถสร้างไฟล์ด้วย `npm run build` และอัปโหลดโฟลเดอร์ `dist` ขึ้น GitHub Pages (หรือใช้ GitHub Actions workflow ของ Vite) ได้ทันที
+### 3. เผยแพร่อัตโนมัติผ่าน GitHub Pages (แนะนำ)
+โปรเจกต์ตั้งค่า `base: './'` ใน `vite.config.ts` และมีไฟล์ Workflow `.github/workflows/main.yml` เตรียมไว้ให้แล้ว เมื่อ Push โค้ดขึ้น GitHub:
+1. ไปที่เมนู **Settings > Pages** ใน GitHub Repository ของคุณ
+2. ในหัวข้อ **Build and deployment > Source** ให้เลือกเป็น **GitHub Actions**
+3. ทุกครั้งที่ Push โค้ดไปยัง Branch `main` ระบบจะ Build และอัปเดตเว็บไซต์ให้โดยอัตโนมัติทันที
 
 ---
 

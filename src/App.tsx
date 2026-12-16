@@ -19,7 +19,6 @@ import {
 import { CampusMap25D } from './components/CampusMap25D';
 import { CreatorAuthModal } from './components/CreatorAuthModal';
 import { PointInspector } from './components/PointInspector';
-import { ReferenceModal } from './components/ReferenceModal';
 import { WelcomeBanner } from './components/WelcomeBanner';
 import { INITIAL_CAMPUS_POINTS, ZONES } from './data/campusData';
 import {
@@ -63,7 +62,6 @@ export default function App() {
   // Visitor Mode by default; Creator Mode unlocks via passcode PS2026
   const [isCreatorMode, setIsCreatorMode] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showRefModal, setShowRefModal] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
 
   // Mobile / Tablet tab switcher ('map' | 'info')
@@ -448,10 +446,24 @@ export default function App() {
         <div className="flex items-center shrink-0">
           <button
             type="button"
-            onClick={() => setShowRefModal(true)}
-            className="px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={handleToggleCreatorButton}
+            className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              isCreatorMode
+                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                : 'bg-blue-700 text-white hover:bg-blue-800'
+            }`}
           >
-            ดูภาพผังต้นฉบับ
+            {isCreatorMode ? (
+              <>
+                <Unlock className="w-3.5 h-3.5" />
+                โหมดผู้สร้างสรรค์ (ปลดล็อก)
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                โหมดผู้สร้างสรรค์
+              </>
+            )}
           </button>
         </div>
       </header>
@@ -597,27 +609,16 @@ export default function App() {
             </>
           )}
 
-          <button
-            type="button"
-            onClick={handleToggleCreatorButton}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              isCreatorMode
-                ? 'bg-amber-500 border-amber-600 text-slate-950 hover:bg-amber-400'
-                : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'
-            }`}
-          >
-            {isCreatorMode ? (
-              <>
-                <Unlock className="w-3.5 h-3.5" />
-                โหมดผู้สร้างสรรค์ (ปลดล็อกแล้ว)
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5" />
-                โหมดผู้สร้างสรรค์
-              </>
-            )}
-          </button>
+          {isCreatorMode && (
+            <button
+              type="button"
+              onClick={handleToggleCreatorButton}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              ล็อกกลับเป็นโหมดผู้เยี่ยมชม
+            </button>
+          )}
 
           <button
             type="button"
@@ -758,8 +759,6 @@ export default function App() {
           />
         </aside>
       </main>
-
-      <ReferenceModal open={showRefModal} onClose={() => setShowRefModal(false)} />
 
       <CreatorAuthModal
         open={showAuthModal}
