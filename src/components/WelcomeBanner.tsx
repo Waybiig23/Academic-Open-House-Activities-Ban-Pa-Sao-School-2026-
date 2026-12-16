@@ -76,7 +76,7 @@ export function playWelcomeAudio(withVoice = true): boolean {
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(
-        'ยินดีต้อนรับเข้าสู่กิจกรรมงานเปิดบ้านวิชาการ ประจำปี 2569 โรงเรียนบ้านป่าเสร้าค่ะ'
+        'ยินดีต้อนรับเข้าสู่กิจกรรมงานเปิดบ้านวิชาการ ประจำปี 2569 โรงเรียนบ้านป่าเส้าค่ะ'
       );
       utter.lang = 'th-TH';
       utter.rate = 0.98;

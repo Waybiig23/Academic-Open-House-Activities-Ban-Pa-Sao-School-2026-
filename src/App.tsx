@@ -30,7 +30,7 @@ import {
   ZoneId,
 } from './types/campus';
 
-const STORAGE_KEY = 'banpasao_openhouse_map_v8';
+const STORAGE_KEY = 'banpasao_openhouse_map_v9';
 
 export default function App() {
   const [points, setPoints] = useState<CampusPoint[]>(() => {
@@ -385,9 +385,17 @@ export default function App() {
             handleZoneNav('all');
             setSelectedId(null);
           }}
-          className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate min-w-0"
+          className="flex items-center gap-2 sm:gap-2.5 min-w-0"
         >
-          เปิดบ้านวิชาการ รร.บ้านป่าเสร้า 2569
+          <img
+            src="./assets/aistudio/6B9D3B6C-91D4-40A9-A634-7E32997387E7_da72a965.png"
+            alt="ตราโรงเรียนบ้านป่าเสร้า"
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+          />
+          <span className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+            เปิดบ้านวิชาการ รร.บ้านป่าเสร้า 2569
+          </span>
         </a>
 
         <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
