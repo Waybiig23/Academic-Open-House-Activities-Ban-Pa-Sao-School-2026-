@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Calendar,
   Download,
   FileJson,
   List,
@@ -19,6 +20,7 @@ import {
 import { CampusMap25D } from './components/CampusMap25D';
 import { CreatorAuthModal } from './components/CreatorAuthModal';
 import { PointInspector } from './components/PointInspector';
+import { ScheduleModal } from './components/ScheduleModal';
 import { WelcomeBanner } from './components/WelcomeBanner';
 import { INITIAL_CAMPUS_POINTS, ZONES } from './data/campusData';
 import {
@@ -28,7 +30,7 @@ import {
   ZoneId,
 } from './types/campus';
 
-const STORAGE_KEY = 'banpasao_openhouse_map_v5';
+const STORAGE_KEY = 'banpasao_openhouse_map_v8';
 
 export default function App() {
   const [points, setPoints] = useState<CampusPoint[]>(() => {
@@ -49,7 +51,9 @@ export default function App() {
   const [historyPast, setHistoryPast] = useState<CampusPoint[][]>([]);
   const [historyFuture, setHistoryFuture] = useState<CampusPoint[][]>([]);
 
-  const [selectedId, setSelectedId] = useState<string | null>('dome-stage');
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'dome-stage' : null
+  );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeZone, setActiveZone] = useState<ZoneId | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,6 +67,7 @@ export default function App() {
   const [isCreatorMode, setIsCreatorMode] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [showSchedule, setShowSchedule] = useState(false);
 
   // Mobile / Tablet tab switcher ('map' | 'info')
   const [mobilePanel, setMobilePanel] = useState<'map' | 'info'>('map');
@@ -370,9 +375,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-[#F6F8FA] text-slate-900">
+    <div className="h-dvh flex flex-col bg-[#F6F8FA] text-slate-900 overflow-hidden">
       {/* Top Bar (Strict 3-zone contract) */}
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-8 shrink-0 no-print">
+      <header className="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-8 shrink-0 no-print">
         <a
           href="#top"
           onClick={(e) => {
@@ -380,7 +385,7 @@ export default function App() {
             handleZoneNav('all');
             setSelectedId(null);
           }}
-          className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate min-w-0"
         >
           เปิดบ้านวิชาการ รร.บ้านป่าเสร้า 2569
         </a>
@@ -477,6 +482,7 @@ export default function App() {
           setSelectedId('dome-stage');
           setMobilePanel('map');
         }}
+        onOpenSchedule={() => setShowSchedule(true)}
       />
 
       {/* Workspace Filter, Visitor/Creator Mode & Actions Toolbar */}
@@ -526,6 +532,15 @@ export default function App() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSchedule(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5 text-amber-700" />
+            กำหนดการกิจกรรม
+          </button>
 
           {!showWelcome && (
             <button
@@ -669,9 +684,9 @@ export default function App() {
       </div>
 
       {/* Main Responsive Two-Zone Workspace */}
-      <main className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
+      <main className="flex-1 flex flex-col lg:flex-row min-h-0 relative overflow-hidden">
         <section
-          className={`flex-1 min-h-[440px] lg:min-h-0 relative ${
+          className={`flex-1 min-h-0 relative ${
             mobilePanel === 'map' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
@@ -708,11 +723,11 @@ export default function App() {
             onUpdatePointGeometry={handleUpdatePointGeometry}
           />
 
-          {/* Mobile Quick Selected Card Bar at Bottom of Map */}
+          {/* Mobile Quick Selected Card Bar at Bottom of Map (dismissible) */}
           {selectedPoint && mobilePanel === 'map' && (
-            <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+            <div className="lg:hidden bg-white border-t border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-blue-700 truncate">
+                <div className="text-[11px] font-semibold text-blue-700 truncate">
                   {selectedPoint.code} · {ZONES[selectedPoint.zoneId].shortName}
                 </div>
                 <div className="text-sm font-bold text-slate-900 truncate">
@@ -722,13 +737,23 @@ export default function App() {
                   ผู้รับผิดชอบ: {selectedPoint.responsible}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setMobilePanel('info')}
-                className="px-3.5 py-2 text-xs font-semibold bg-blue-700 text-white rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                ดูรายละเอียด
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobilePanel('info')}
+                  className="px-3 py-2 text-xs font-semibold bg-blue-700 text-white rounded-lg whitespace-nowrap cursor-pointer"
+                >
+                  ดูรายละเอียด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  aria-label="ซ่อนแถบรายละเอียด"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           )}
         </section>
@@ -759,6 +784,8 @@ export default function App() {
           />
         </aside>
       </main>
+
+      <ScheduleModal open={showSchedule} onClose={() => setShowSchedule(false)} />
 
       <CreatorAuthModal
         open={showAuthModal}

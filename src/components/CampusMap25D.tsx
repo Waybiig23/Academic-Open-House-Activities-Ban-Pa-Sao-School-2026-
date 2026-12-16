@@ -891,50 +891,137 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
           </g>
         )}
 
-        {/* Indoor Exhibition Booth inside Tent */}
-        {roofType === 'indoor-booth' && (
-          <g>
-            {renderExtrudedBox(
-              x,
-              y,
-              w,
-              d,
-              zBase,
-              zBase + 0.12,
-              '#D1FAE5',
-              '#34D399',
-              '#10B981',
-              stroke,
-              strokeW * 0.75
-            )}
-            {renderExtrudedBox(
-              x + 0.5,
-              y + 0.5,
-              Math.max(0.8, w - 1.4),
-              Math.max(0.8, d - 1.0),
-              zBase + 0.12,
-              zBase + 0.95,
-              '#ECFDF5',
-              '#10B981',
-              '#059669',
-              stroke,
-              strokeW * 0.85
-            )}
-            {renderExtrudedBox(
-              x + w - 0.75,
-              y + 0.35,
-              0.45,
-              Math.max(0.8, d - 0.7),
-              zBase + 0.12,
-              zTop,
-              '#34D399',
-              '#047857',
-              '#065F46',
-              stroke,
-              strokeW * 0.85
-            )}
-          </g>
-        )}
+        {/* Indoor Exhibition Booth (supports single bay or multi-bay showcase like บูธผลงานโรงเรียน) */}
+        {roofType === 'indoor-booth' && (() => {
+          const boothMain = pt.geometry.customRoofColor ?? '#10B981';
+          const boothFloor = shadeHex(boothMain, 1.38);
+          const boothCounter = shadeHex(boothMain, 1.18);
+          const boothDark = shadeHex(boothMain, 0.72);
+          const bayCount = d >= 8 ? Math.max(2, Math.round(d / 4.2)) : 1;
+          const bayStep = d / bayCount;
+
+          const subBoxes: Array<{ key: string; depth: number; el: React.ReactNode }> = [];
+
+          Array.from({ length: bayCount }).forEach((_, bi) => {
+            const by = y + bi * bayStep;
+            const bd = bayStep;
+            subBoxes.push({
+              key: `counter-${bi}`,
+              depth: depthOf(x + 0.45 + Math.max(0.8, w - 1.5) / 2, by + bd / 2, zBase + 0.55),
+              el: renderExtrudedBox(
+                x + 0.45,
+                by + 0.4,
+                Math.max(0.8, w - 1.5),
+                Math.max(0.8, bd - 0.8),
+                zBase + 0.14,
+                zBase + 0.95,
+                '#FFFBEB',
+                boothCounter,
+                boothMain,
+                stroke,
+                strokeW * 0.85
+              ),
+            });
+            subBoxes.push({
+              key: `board-${bi}`,
+              depth: depthOf(x + w - 0.49, by + bd / 2, (zBase + zTop) / 2),
+              el: renderExtrudedBox(
+                x + w - 0.72,
+                by + 0.25,
+                0.46,
+                Math.max(0.8, bd - 0.5),
+                zBase + 0.14,
+                zTop,
+                boothCounter,
+                boothMain,
+                boothDark,
+                stroke,
+                strokeW * 0.85
+              ),
+            });
+            if (bi > 0) {
+              subBoxes.push({
+                key: `div-${bi}`,
+                depth: depthOf(x + w / 2, by, (zBase + zTop) / 2),
+                el: renderExtrudedBox(
+                  x + 0.2,
+                  by - 0.08,
+                  w - 0.4,
+                  0.16,
+                  zBase + 0.14,
+                  zTop - 0.35,
+                  boothCounter,
+                  boothMain,
+                  boothDark,
+                  stroke,
+                  strokeW * 0.7
+                ),
+              });
+            }
+          });
+
+          if (bayCount > 1) {
+            Array.from({ length: bayCount + 1 }).forEach((_, pi) => {
+              const py = y + Math.min(d - 0.2, pi * bayStep);
+              const pb = project(x + 0.2, py, zBase + 0.14);
+              const ptTop = project(x + 0.2, py, zTop - 0.1);
+              subBoxes.push({
+                key: `post-${pi}`,
+                depth: depthOf(x + 0.2, py, (zBase + zTop) / 2),
+                el: (
+                  <line
+                    x1={pb.x}
+                    y1={pb.y}
+                    x2={ptTop.x}
+                    y2={ptTop.y}
+                    stroke={boothDark}
+                    strokeWidth={2.0}
+                  />
+                ),
+              });
+            });
+            subBoxes.push({
+              key: 'fascia',
+              depth: depthOf(x + 0.35, y + d / 2, zTop - 0.15),
+              el: renderExtrudedBox(
+                x + 0.08,
+                y + 0.1,
+                0.55,
+                d - 0.2,
+                Math.max(zBase + 1.4, zTop - 0.45),
+                zTop + 0.15,
+                '#FACC15',
+                boothMain,
+                boothDark,
+                stroke,
+                strokeW * 0.85
+              ),
+            });
+          }
+
+          subBoxes.sort((a, b) => a.depth - b.depth);
+
+          return (
+            <g>
+              {renderExtrudedBox(
+                x,
+                y,
+                w,
+                d,
+                zBase,
+                zBase + 0.14,
+                boothFloor,
+                boothMain,
+                boothDark,
+                stroke,
+                strokeW * 0.75
+              )}
+              {subBoxes.map((sb) => (
+                <React.Fragment key={sb.key}>{sb.el}</React.Fragment>
+              ))}
+            </g>
+          );
+        })()}
 
         {/* Open-air Awning Booth */}
         {roofType === 'awning' && (
@@ -987,35 +1074,71 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
         )}
 
         {/* Festive Main Stage */}
-        {roofType === 'stage' && (
-          <g>
-            {renderExtrudedBox(x, y, w, d, zBase, zTop, '#FDE68A', '#B45309', '#92400E', stroke, strokeW)}
-            {renderExtrudedBox(
-              x + 0.8,
-              y + 0.3,
-              Math.max(1, w - 1.6),
-              Math.min(0.9, d * 0.22),
-              zTop,
-              zTop + 2.4,
-              '#FACC15',
-              '#1E3A8A',
-              '#1E40AF',
-              stroke,
-              strokeW
-            )}
-            {/* Festive Yellow Trim on Stage Backdrop */}
-            {cosY > 0.05 && (
-              <line
-                x1={project(x + 1.2, y + 1.2, zTop + 2.1).x}
-                y1={project(x + 1.2, y + 1.2, zTop + 2.1).y}
-                x2={project(x + w - 1.2, y + 1.2, zTop + 2.1).x}
-                y2={project(x + w - 1.2, y + 1.2, zTop + 2.1).y}
-                stroke="#FACC15"
-                strokeWidth={2.2}
-              />
-            )}
-          </g>
-        )}
+        {roofType === 'stage' && (() => {
+          const stageParts = [
+            {
+              key: 'deck',
+              depth: depthOf(x + w / 2, y + d / 2, zTop * 0.5),
+              el: renderExtrudedBox(x, y, w, d, zBase, zTop, '#FDE68A', '#B45309', '#92400E', stroke, strokeW),
+            },
+            {
+              key: 'steps',
+              depth: depthOf(x + w / 2, y + d + 0.4, zTop * 0.25),
+              el: renderExtrudedBox(
+                x + w / 2 - 2.2,
+                y + d,
+                4.4,
+                0.8,
+                zBase,
+                zTop * 0.48,
+                '#FEF3C7',
+                '#B45309',
+                '#92400E',
+                stroke,
+                strokeW * 0.8
+              ),
+            },
+            {
+              key: 'backdrop',
+              depth: depthOf(x + w / 2, y + 0.7, zTop + 1.2),
+              el: (
+                <g>
+                  {renderExtrudedBox(
+                    x + 0.8,
+                    y + 0.3,
+                    Math.max(1, w - 1.6),
+                    Math.min(0.9, d * 0.22),
+                    zTop,
+                    zTop + 2.4,
+                    '#FACC15',
+                    '#1E3A8A',
+                    '#1E40AF',
+                    stroke,
+                    strokeW
+                  )}
+                  {cosY > 0.05 && (
+                    <line
+                      x1={project(x + 1.2, y + 1.2, zTop + 2.1).x}
+                      y1={project(x + 1.2, y + 1.2, zTop + 2.1).y}
+                      x2={project(x + w - 1.2, y + 1.2, zTop + 2.1).x}
+                      y2={project(x + w - 1.2, y + 1.2, zTop + 2.1).y}
+                      stroke="#FACC15"
+                      strokeWidth={2.2}
+                    />
+                  )}
+                </g>
+              ),
+            },
+          ].sort((a, b) => a.depth - b.depth);
+
+          return (
+            <g>
+              {stageParts.map((sp) => (
+                <React.Fragment key={sp.key}>{sp.el}</React.Fragment>
+              ))}
+            </g>
+          );
+        })()}
 
         {/* Seating */}
         {roofType === 'seating' && (
@@ -1114,6 +1237,37 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
               shadeHex(roofBase, 0.75),
               stroke,
               strokeW
+            )}
+            {/* Compact VIP Reception Table & Armchairs */}
+            {pt.id === 'dome-vip' && (
+              <g>
+                {renderExtrudedBox(
+                  x + 0.6,
+                  y + 0.7,
+                  Math.max(0.8, w * 0.28),
+                  Math.max(0.8, d - 1.4),
+                  zTop,
+                  zTop + 0.58,
+                  '#FEF3C7',
+                  '#D97706',
+                  '#B45309',
+                  stroke,
+                  strokeW * 0.7
+                )}
+                {renderExtrudedBox(
+                  x + w * 0.48,
+                  y + d * 0.28,
+                  Math.max(0.7, w * 0.26),
+                  Math.max(0.7, d * 0.44),
+                  zTop,
+                  zTop + 0.48,
+                  '#FFFFFF',
+                  '#CBD5E1',
+                  '#94A3B8',
+                  stroke,
+                  strokeW * 0.7
+                )}
+              </g>
             )}
           </g>
         )}
@@ -1439,16 +1593,47 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
     );
   };
 
-  // Cute Festive Pennant String at Dome Entrance (หน้าเวทีโดม)
+  // Cute Festive Pennant String & Simple Label at Dome Entrance (ทางเข้าโดม)
   const renderFestiveDecor = () => {
     const pLeft = project(23, 46.8, 3.8);
     const pRight = project(46, 46.8, 3.8);
     const postLeftB = project(23, 46.8, 0);
     const postRightB = project(46, 46.8, 0);
+    const labelPt = project(34.5, 44.5, 0.25);
     const flagColors = ['#FACC15', '#FB7185', '#34D399', '#38BDF8', '#F59E0B'];
 
     return (
       <g pointerEvents="none">
+        {/* Simple Entrance Walkway Pad (no details/inspector needed) */}
+        <polygon
+          points={ptsToStr([
+            project(25.5, 42.2, 0.08),
+            project(43.5, 42.2, 0.08),
+            project(43.5, 46.4, 0.08),
+            project(25.5, 46.4, 0.08),
+          ])}
+          fill="#FEF3C7"
+          stroke="#F59E0B"
+          strokeOpacity={0.55}
+          strokeWidth={1.1}
+          strokeDasharray="4 3"
+        />
+        {showLabels && (
+          <text
+            x={labelPt.x}
+            y={labelPt.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={10.5}
+            fontWeight={600}
+            fill="#92400E"
+            stroke="#FFFFFF"
+            strokeWidth={3.2}
+            paintOrder="stroke"
+          >
+            ทางเข้าโดม
+          </text>
+        )}
         <line x1={postLeftB.x} y1={postLeftB.y} x2={pLeft.x} y2={pLeft.y} stroke="#1D4ED8" strokeWidth={1.6} strokeOpacity={0.45} />
         <line x1={postRightB.x} y1={postRightB.y} x2={pRight.x} y2={pRight.y} stroke="#1D4ED8" strokeWidth={1.6} strokeOpacity={0.45} />
         <line x1={pLeft.x} y1={pLeft.y} x2={pRight.x} y2={pRight.y} stroke="rgba(30,58,138,0.4)" strokeWidth={1.2} />
@@ -1567,7 +1752,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
 
   return (
     <div
-      className="relative w-full h-full min-h-[400px] bg-[#EEF2F6] overflow-hidden select-none"
+      className="relative w-full h-full min-h-0 flex-1 bg-[#EEF2F6] overflow-hidden select-none"
       onContextMenu={(e) => e.preventDefault()}
     >
       <div

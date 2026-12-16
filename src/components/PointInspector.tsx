@@ -50,7 +50,7 @@ const CATEGORY_LABELS: Record<PointCategory, string> = {
 
 const ROOF_OPTIONS: Array<{ value: RoofType; label: string }> = [
   { value: 'tent', label: 'เต็นท์ใหญ่คลุมบูธ (โปร่งแสงสีเขียวมิ้นต์)' },
-  { value: 'indoor-booth', label: 'บูธวิชาการภายในเต็นท์ (สีเขียวมรกต)' },
+  { value: 'indoor-booth', label: 'บูธวิชาการภายในเต็นท์ / โดม' },
   { value: 'shop', label: 'บูธร้านค้า (กันสาดลายแถบสีแดงอมชมพู)' },
   { value: 'awning', label: 'ซุ้มกิจกรรมกลางแจ้ง' },
   { value: 'gable-ns', label: 'อาคารทรงจั่ว (แนวเหนือ–ใต้)' },
