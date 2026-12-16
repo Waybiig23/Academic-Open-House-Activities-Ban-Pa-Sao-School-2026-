@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Download,
   FileJson,
+  ImageDown,
   List,
   Lock,
   Map as MapIcon,
@@ -23,6 +24,7 @@ import { PointInspector } from './components/PointInspector';
 import { ScheduleModal } from './components/ScheduleModal';
 import { WelcomeBanner } from './components/WelcomeBanner';
 import { INITIAL_CAMPUS_POINTS, ZONES } from './data/campusData';
+import { exportCampusMapToPng } from './utils/exportMapPng';
 import {
   CampusPoint,
   DomeVisibility,
@@ -68,6 +70,8 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const [showSchedule, setShowSchedule] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const exportSvgRef = useRef<SVGSVGElement | null>(null);
 
   // Mobile / Tablet tab switcher ('map' | 'info')
   const [mobilePanel, setMobilePanel] = useState<'map' | 'info'>('map');
@@ -374,6 +378,16 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPng = async () => {
+    if (!exportSvgRef.current || isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      await exportCampusMapToPng(exportSvgRef.current);
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
+
   return (
     <div className="h-dvh flex flex-col bg-[#F6F8FA] text-slate-900 overflow-hidden">
       {/* Top Bar (Strict 3-zone contract) */}
@@ -645,6 +659,17 @@ export default function App() {
 
           <button
             type="button"
+            onClick={handleExportPng}
+            disabled={isExportingPng}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-blue-50 border border-blue-200 text-blue-800 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            title="ส่งออกรูปภาพแผนผังทั้งหมดพร้อมชื่องานและโลโก้โรงเรียนเป็นไฟล์ PNG"
+          >
+            <ImageDown className="w-3.5 h-3.5" />
+            {isExportingPng ? 'กำลังสร้าง...' : 'ส่งออก PNG'}
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportCsv}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -729,6 +754,7 @@ export default function App() {
             onToggleLabels={() => setShowLabels((v) => !v)}
             onBeginDragTransform={handleBeginDragTransform}
             onUpdatePointGeometry={handleUpdatePointGeometry}
+            exportSvgRef={exportSvgRef}
           />
 
           {/* Mobile Quick Selected Card Bar at Bottom of Map (dismissible) */}

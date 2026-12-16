@@ -44,6 +44,7 @@ interface CampusMap25DProps {
     id: string,
     patch: Partial<CampusPoint['geometry']>
   ) => void;
+  exportSvgRef?: React.RefObject<SVGSVGElement | null>;
 }
 
 interface Vec2 {
@@ -171,6 +172,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
   onToggleLabels,
   onBeginDragTransform,
   onUpdatePointGeometry,
+  exportSvgRef,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [zoom, setZoom] = useState(1.0);
@@ -583,6 +585,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
     return (
       <g
         key={pt.id}
+        data-export-full-opacity="true"
         style={{
           opacity,
           cursor: isArrange ? 'move' : 'pointer',
@@ -624,6 +627,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
       >
         {isSelected && (
           <polygon
+            data-export-exclude="true"
             points={ptsToStr([
               project(x - 0.45, y - 0.45, 0.05),
               project(x + w + 0.45, y - 0.45, 0.05),
@@ -1335,7 +1339,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
     const isArrange = isCreatorMode && interactionMode === 'arrange';
 
     return (
-      <g key={`tent-${pt.id}`} style={{ opacity: highlighted ? 1 : 0.24 }}>
+      <g key={`tent-${pt.id}`} data-export-full-opacity="true" style={{ opacity: highlighted ? 1 : 0.24 }}>
         <polygon
           points={ptsToStr([
             project(x, y, z0 + 0.04),
@@ -1463,7 +1467,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
     const handleH = project(x + w / 2, y + d / 2, z1 + 0.4);
 
     return (
-      <g>
+      <g data-export-exclude="true">
         <g
           style={{ cursor: 'ew-resize' }}
           onPointerDown={(e) => {
@@ -2074,7 +2078,12 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
 
       {/* Main SVG Stage (touchAction: none for smooth mobile/tablet drag & pinch) */}
       <svg
-        ref={svgRef}
+        ref={(el) => {
+          svgRef.current = el;
+          if (exportSvgRef) {
+            exportSvgRef.current = el;
+          }
+        }}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
         style={{ touchAction: 'none' }}
         className={`w-full h-full ${
@@ -2092,6 +2101,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
         onPointerCancel={handleSvgPointerUp}
       >
         <g
+          data-map-stage="true"
           transform={`translate(${VIEW_WIDTH / 2 + pan.x}, ${VIEW_HEIGHT / 2 + pan.y}) scale(${zoom}) translate(${-VIEW_WIDTH / 2}, ${-VIEW_HEIGHT / 2})`}
         >
           {/* 1. Campus Ground Slab */}
@@ -2123,7 +2133,7 @@ export const CampusMap25D: React.FC<CampusMap25DProps> = ({
             />
 
             {isCreatorMode && interactionMode === 'arrange' && (
-              <g pointerEvents="none" opacity={0.38}>
+              <g data-export-exclude="true" pointerEvents="none" opacity={0.38}>
                 {Array.from({ length: 38 }).map((_, gx) => {
                   const wx = gx * 2;
                   const p1 = project(wx, 4, 0.04);
